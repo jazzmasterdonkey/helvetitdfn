@@ -26,3 +26,4 @@ HelvetiTDFNReportSALES = VAT included in sales
 HelvetiTDFNReportPURCHASES = VAT included in purchases
 HelvetiTDFNReportEXPENSEREPORTS = VAT included in expense reports
 HelvetiTDFNReportTAX = VAT payments recorded
+HelvetiTDFNDisclaimer = Free module in test version, without warranty and without liability of the author. Try it on a copy of your data and check the results: you remain solely responsible for your accounts and your VAT returns. Do not use it with the effective method.

@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.1.1
+- README rewritten in English, French, German and Italian, with a clear limitation of liability.
+- Italian translation. The setup page reminds that this is a test version without warranty.
+
 ## 1.1.0
 - The module is now called HelvetiTDFN (folder `helvetitdfn`). Settings of the trial version 1.0.0 are not copied: disable and remove it first.
 - Works with simple accounting too: the accrual income and expense reports count VAT included and deduct the VAT payments. Double entry accounting is no longer required.

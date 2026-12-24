@@ -26,3 +26,4 @@ HelvetiTDFNReportSALES = TVA comprise dans les ventes
 HelvetiTDFNReportPURCHASES = TVA comprise dans les achats
 HelvetiTDFNReportEXPENSEREPORTS = TVA comprise dans les notes de frais
 HelvetiTDFNReportTAX = Paiements de TVA enregistrés
+HelvetiTDFNDisclaimer = Module gratuit en version de test, sans garantie ni responsabilité de l’auteur. Essayez-le sur une copie de vos données et contrôlez les résultats : vous restez seul responsable de votre comptabilité et de vos décomptes TVA. Ne l’utilisez pas à la méthode effective.

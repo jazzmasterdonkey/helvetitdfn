@@ -110,6 +110,8 @@ print load_fiche_titre($langs->trans('HelvetiTDFNSetup'), $linkback, 'title_setu
 
 print '<span class="opacitymedium">'.$langs->trans($double ? 'HelvetiTDFNIntro' : 'HelvetiTDFNIntroSimple').'</span><br><br>';
 
+print info_admin($langs->trans('HelvetiTDFNDisclaimer'), 0, 0, 'warning');
+
 if (!$double && !isModEnabled('comptabilite')) {
 	print info_admin($langs->trans('HelvetiTDFNNoAccounting'), 0, 0, 'warning');
 }

@@ -49,7 +49,7 @@ class modHelvetiTDFN extends DolibarrModules
 		$this->description = 'ModuleHelvetiTDFNDesc';	// translated in langs/
 		$this->descriptionlong = 'ModuleHelvetiTDFNDesc';	// README-xx.md is shown when present
 		$this->editor_name = 'HelvetiTDFN';
-		$this->version = '1.1.0';
+		$this->version = '1.1.1';
 		$this->const_name = 'MAIN_MODULE_'.strtoupper($this->name);
 		$this->picto = 'accountancy';
 
