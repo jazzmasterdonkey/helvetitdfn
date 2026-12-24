@@ -120,25 +120,31 @@ class ActionsHelvetiTDFN
 			return 0;
 		}
 
-		foreach ($tabCustomerDiscountVAT as $id => $amounts) {
-			// Same selection as in the journal
-			$sql = "SELECT SUM(re.amount_tva) as total_tva";
-			$sql .= " FROM ".$this->db->prefix()."societe_remise_except as re";
-			$sql .= " INNER JOIN ".$this->db->prefix()."facture as fs ON fs.rowid = re.fk_facture_source";
-			$sql .= " WHERE fs.type = 3 AND re.description LIKE '(DEPOSIT)%'";	// 3 = Facture::TYPE_DEPOSIT
-			$sql .= " AND (re.fk_facture = ".((int) $id);
-			$sql .= " OR re.fk_facture_line IN (SELECT rowid FROM ".$this->db->prefix()."facturedet WHERE fk_facture = ".((int) $id)."))";
-			if (helvetitdfnGetDateStart()) {
-				$sql .= " AND fs.datef >= '".$this->db->idate(helvetitdfnGetDateStart())."'";
-			}
-			$resql = $this->db->query($sql);
-			if (!$resql) {
-				$this->error = $this->db->lasterror();
-				return -1;
-			}
-			$obj = $this->db->fetch_object($resql);
-			$vat = (float) $obj->total_tva;
+		// Same selection of down payments as in the journal
+		$ids = $this->db->sanitize(implode(',', array_map('intval', array_keys($tabCustomerDiscountVAT))));
+		$sql = "SELECT COALESCE(re.fk_facture, fd.fk_facture) as invoiceid, SUM(re.amount_tva) as total_tva";
+		$sql .= " FROM ".$this->db->prefix()."societe_remise_except as re";
+		$sql .= " INNER JOIN ".$this->db->prefix()."facture as fs ON fs.rowid = re.fk_facture_source";
+		$sql .= " LEFT JOIN ".$this->db->prefix()."facturedet as fd ON fd.rowid = re.fk_facture_line";
+		$sql .= " WHERE fs.type = 3 AND re.description LIKE '(DEPOSIT)%'";	// 3 = Facture::TYPE_DEPOSIT
+		$sql .= " AND (re.fk_facture IN (".$ids.") OR fd.fk_facture IN (".$ids."))";
+		if (helvetitdfnGetDateStart()) {
+			$sql .= " AND fs.datef >= '".$this->db->idate(helvetitdfnGetDateStart())."'";
+		}
+		$sql .= " GROUP BY COALESCE(re.fk_facture, fd.fk_facture)";
+		$resql = $this->db->query($sql);
+		if (!$resql) {
+			$this->error = $this->db->lasterror();
+			return -1;
+		}
+		$deposits = array();
+		while ($obj = $this->db->fetch_object($resql)) {
+			$deposits[$obj->invoiceid] = (float) $obj->total_tva;
+		}
+		$this->db->free($resql);
 
+		foreach ($tabCustomerDiscountVAT as $id => $amounts) {
+			$vat = isset($deposits[$id]) ? $deposits[$id] : 0;
 			$accountht = key($tabCustomerDiscountHT[$id]);
 			$accountvat = key($amounts);
 			$tabCustomerDiscountHT[$id][$accountht] -= $vat;
@@ -404,6 +410,7 @@ class ActionsHelvetiTDFN
 			while ($obj = $this->db->fetch_object($resql)) {
 				$res[$kind][$obj->dm] = (float) $obj->amount;
 			}
+			$this->db->free($resql);
 		}
 
 		return $res;
@@ -436,10 +443,11 @@ class ActionsHelvetiTDFN
 		$ratepattern = '/ \(\d+\.\d{3}%\)$/';	// end of label of the discount and VAT lines
 		$suffixpattern = $type === 'csv' ? $ratepattern : '/ - [^-]* \(\d+\.\d{3}%\)$/';	// there is also " - HT", except in CSV
 		$limit = helvetitdfnGetDateStart();
+		$dates = $limit ? $this->getInvoiceDates($table, array_keys($elements)) : array();
 
 		foreach ($elements as $id => $element) {
 			// A discount follows its invoice, even if it was granted after the start date
-			if ($limit && $this->getInvoiceDate($table, $id) < $limit) {
+			if ($limit && (!isset($dates[$id]) || $dates[$id] < $limit)) {
 				continue;
 			}
 
@@ -485,17 +493,31 @@ class ActionsHelvetiTDFN
 	}
 
 	/**
-	 * Get the date of an invoice
+	 * Get the date of several invoices
 	 *
 	 * @param  string $table Table of invoices, without prefix
-	 * @param  int    $id    Id of invoice
-	 * @return int           Timestamp, 0 if not found
+	 * @param  int[]  $ids   Ids of invoices
+	 * @return array<int,int> Id => timestamp
 	 */
-	private function getInvoiceDate($table, $id)
+	private function getInvoiceDates($table, $ids)
 	{
-		$resql = $this->db->query("SELECT datef FROM ".$this->db->prefix().$table." WHERE rowid = ".((int) $id));
-		$obj = $resql ? $this->db->fetch_object($resql) : null;
+		$dates = array();
+		if (empty($ids)) {
+			return $dates;
+		}
 
-		return $obj ? (int) $this->db->jdate($obj->datef) : 0;
+		$sql = "SELECT rowid, datef FROM ".$this->db->prefix().$table;
+		$sql .= " WHERE rowid IN (".$this->db->sanitize(implode(',', array_map('intval', $ids))).")";
+		$resql = $this->db->query($sql);
+		if (!$resql) {
+			dol_syslog(__METHOD__.' '.$this->db->lasterror(), LOG_ERR);
+			return $dates;
+		}
+		while ($obj = $this->db->fetch_object($resql)) {
+			$dates[(int) $obj->rowid] = (int) $this->db->jdate($obj->datef);
+		}
+		$this->db->free($resql);
+
+		return $dates;
 	}
 }

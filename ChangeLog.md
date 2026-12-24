@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.1.2
+- Code checked against the technical rules of Dolibarr (coding standard and static analysis). Same results as 1.1.1.
+- Faster transfer of discounts and down payments: one database query for all invoices instead of one per invoice.
+
 ## 1.1.1
 - README rewritten in English, French, German and Italian, with a clear limitation of liability.
 - Italian translation. The setup page reminds that this is a test version without warranty.

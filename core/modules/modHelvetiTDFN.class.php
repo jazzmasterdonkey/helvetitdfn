@@ -39,7 +39,7 @@ class modHelvetiTDFN extends DolibarrModules
 		// create the constant HELVETITDFN_FAMILY with the section label (Home > Setup > Other setup).
 		$this->family = 'financial';
 		$family = trim(getDolGlobalString('HELVETITDFN_FAMILY'));
-		$familykey = strtolower(preg_replace('/[^A-Za-z0-9_]/', '', $family));
+		$familykey = dol_strtolower(preg_replace('/[^A-Za-z0-9_]/', '', $family));
 		if ($familykey !== '') {
 			$this->family = $familykey;
 			$this->familyinfo = array($familykey => array('position' => '000', 'label' => $family));
@@ -49,8 +49,8 @@ class modHelvetiTDFN extends DolibarrModules
 		$this->description = 'ModuleHelvetiTDFNDesc';	// translated in langs/
 		$this->descriptionlong = 'ModuleHelvetiTDFNDesc';	// README-xx.md is shown when present
 		$this->editor_name = 'HelvetiTDFN';
-		$this->version = '1.1.1';
-		$this->const_name = 'MAIN_MODULE_'.strtoupper($this->name);
+		$this->version = '1.1.2';
+		$this->const_name = 'MAIN_MODULE_'.dol_strtoupper($this->name);
 		$this->picto = 'accountancy';
 
 		$this->module_parts = array(
