@@ -81,7 +81,7 @@ Si un chiffre ne colle pas, ne transférez pas et désactivez le module.
 | Ventes, Achats, Notes de frais | Chaque type de document peut être désactivé. |
 | Escomptes | Partie double uniquement. |
 
-- Un escompte suit la date de sa facture. Un avoir suit sa propre date. Un acompte utilisé plus tard suit la date de l'acompte.
+- Un escompte ou une perte sur un client douteux suit la date de sa facture. Un avoir suit sa propre date. Un acompte utilisé plus tard suit la date de l'acompte.
 - Si une période chevauche la date de début, les journaux des achats et des notes de frais ne prennent que les documents antérieurs et affichent un message. Transférez-les, puis choisissez une période qui commence à la date de début.
 - Facultatif : la constante `HELVETITDFN_FAMILY` range le module dans une rubrique de votre choix.
 
@@ -92,6 +92,7 @@ Désactivez le module : les prochains transferts redeviennent ceux de Dolibarr s
 ## Limites connues
 
 - Dolibarr ne comptabilise les escomptes que depuis la version 23.
+- Pertes sur clients douteux : Dolibarr ne les comptabilise pas jusqu'à la version 24. Saisissez-les vous-même, TVA comprise. Si une version ultérieure de Dolibarr les comptabilise, le module inclut la TVA dans la perte quand *Ventes* est activé.
 - Comptabilité simplifiée : les escomptes ne sont pas déduits des rapports. Le *Journal des ventes*, le *Journal des achats* et le résultat par projet montrent encore la TVA séparée.
 - La vue « déjà transféré » d'un journal est recalculée avec les réglages actuels. Le grand livre, lui, ne change pas.
 - Non testés : factures de situation, retenue de garantie, multidevises.

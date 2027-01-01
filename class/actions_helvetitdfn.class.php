@@ -207,6 +207,7 @@ class ActionsHelvetiTDFN
 	 * Dolibarr prepares one block of 2 or 3 lines (discount, VAT, third party) for each VAT rate. They are replaced by one
 	 * block of 2 lines. The amount comes from the third party lines. It also avoids an error of Dolibarr when an invoice
 	 * has several rates: the third party lines have the same label and the second one is refused as a duplicate.
+	 * Losses on bad customers, if this version of Dolibarr records them, are also VAT included.
 	 *
 	 * @param  array<string,mixed> $parameters  Hook parameters ('data' by reference)
 	 * @param  AccountingJournal   $object      Current journal
@@ -216,8 +217,13 @@ class ActionsHelvetiTDFN
 	 */
 	public function getData($parameters, &$object, &$action, $hookmanager)
 	{
-		if (!is_object($object) || (int) $object->nature !== 1 || !helvetitdfnIsEnabled('DISCOUNTS')
-			|| getDolGlobalInt('ACCOUNTING_DISABLE_TRANSFER_ON_DISCOUNTS') || !method_exists($object, 'getDiscountCustomer')) {
+		if (!is_object($object) || (int) $object->nature !== 1 || !method_exists($object, 'getDiscountCustomer')) {
+			return 0;
+		}
+		$discounts = !getDolGlobalInt('ACCOUNTING_DISABLE_TRANSFER_ON_DISCOUNTS');
+		$mergediscounts = $discounts && helvetitdfnIsEnabled('DISCOUNTS');
+		$baddebts = method_exists($object, 'getBadDebtCustomer') && !in_array(getDolGlobalString('ACCOUNTING_ACCOUNT_BAD_DEBT'), array('', '-1'));
+		if (!$mergediscounts && !($baddebts && helvetitdfnIsEnabled('SALES'))) {
 			return 0;
 		}
 
@@ -229,13 +235,16 @@ class ActionsHelvetiTDFN
 		if (isModEnabled('asset') && !getDolGlobalInt('ACCOUNTING_DISABLE_TRANSFER_ON_ASSETS')) {
 			$sources[] = $object->getAssetData(...$args);
 		}
-		if (isModEnabled('invoice')) {
+		if (isModEnabled('invoice') && $discounts) {
 			$tmp = $object->getDiscountCustomer(...$args);
-			$sources[] = is_array($tmp) ? $this->mergeDiscounts($tmp, $type, 'facture', getDolGlobalString('ACCOUNTING_ACCOUNT_DISCOUNT_GRANTED')) : $tmp;
+			$sources[] = is_array($tmp) && $mergediscounts ? $this->mergeDiscounts($tmp, $type, 'facture', getDolGlobalString('ACCOUNTING_ACCOUNT_DISCOUNT_GRANTED')) : $tmp;
 		}
-		if (isModEnabled('supplier_invoice')) {
+		if (isModEnabled('supplier_invoice') && $discounts) {
 			$tmp = $object->getDiscountSupplier(...$args);
-			$sources[] = is_array($tmp) ? $this->mergeDiscounts($tmp, $type, 'facture_fourn', getDolGlobalString('ACCOUNTING_ACCOUNT_DISCOUNT_RECEIVED')) : $tmp;
+			$sources[] = is_array($tmp) && $mergediscounts ? $this->mergeDiscounts($tmp, $type, 'facture_fourn', getDolGlobalString('ACCOUNTING_ACCOUNT_DISCOUNT_RECEIVED')) : $tmp;
+		}
+		if (isModEnabled('invoice') && $baddebts) {
+			$sources[] = $this->getBadDebts($object, $args);
 		}
 
 		foreach ($sources as $source) {
@@ -427,6 +436,8 @@ class ActionsHelvetiTDFN
 	 */
 	private function mergeDiscounts($elements, $type, $table, $account)
 	{
+		global $langs;
+
 		// Keys of account, label, debit and credit in a line
 		$keys = array(
 			'view' => array('account_accounting', 'label_operation', 'debit', 'credit'),
@@ -442,6 +453,8 @@ class ActionsHelvetiTDFN
 		}
 		$ratepattern = '/ \(\d+\.\d{3}%\)$/';	// end of label of the discount and VAT lines
 		$suffixpattern = $type === 'csv' ? $ratepattern : '/ - [^-]* \(\d+\.\d{3}%\)$/';	// there is also " - HT", except in CSV
+		// Third party line: " - Customer", followed by the rate since Dolibarr 25
+		$thirdpartypattern = '/ - '.preg_quote($langs->transnoentitiesnoconv($table === 'facture' ? 'Customer' : 'Supplier'), '/').'( \(\d+\.\d{3}%\))?$/';
 		$limit = helvetitdfnGetDateStart();
 		$dates = $limit ? $this->getInvoiceDates($table, array_keys($elements)) : array();
 
@@ -457,7 +470,7 @@ class ActionsHelvetiTDFN
 			foreach ($element['blocks'] as $lines) {
 				$found = 0;
 				foreach ($lines as $line) {
-					if (!preg_match($ratepattern, $line[$klabel])) {
+					if (preg_match($thirdpartypattern, $line[$klabel])) {
 						$thirdparty = $thirdparty === null ? $line : $thirdparty;
 						$total += (float) price2num($line[$kdebit]) + (float) price2num($line[$kcredit]);
 						$found |= 1;
@@ -476,6 +489,7 @@ class ActionsHelvetiTDFN
 
 			$total = (float) price2num($total, 'MT');
 			$discount[$klabel] = preg_replace($suffixpattern, '', $discount[$klabel]);
+			$thirdparty[$klabel] = preg_replace($ratepattern, '', $thirdparty[$klabel]);
 			foreach (array(&$discount, &$thirdparty) as &$line) {
 				$side = ((float) price2num($line[$kdebit])) ? $kdebit : $kcredit;
 				$line[$side] = $type === 'bookkeeping' ? $total : price($total);
@@ -487,6 +501,43 @@ class ActionsHelvetiTDFN
 
 			$isdebit = (bool) (float) price2num($discount[$kdebit]);
 			$elements[$id]['blocks'] = array($isdebit ? array($discount, $thirdparty) : array($thirdparty, $discount));
+		}
+
+		return $elements;
+	}
+
+	/**
+	 * Get the losses on bad customers, VAT included if the sale was recorded VAT included
+	 *
+	 * @param  AccountingJournal $object Current journal
+	 * @param  array<int,mixed>  $args   Parameters of AccountingJournal::getBadDebtCustomer()
+	 * @return int|array<int,array<string,mixed>> Losses by invoice id, <0 if error
+	 */
+	private function getBadDebts($object, $args)
+	{
+		global $conf;
+
+		$elements = $object->getBadDebtCustomer(...$args);
+		$account = getDolGlobalString('ACCOUNTING_ACCOUNT_BAD_DEBT_VAT');
+		if (!is_array($elements) || !$elements || !helvetitdfnIsEnabled('SALES') || $account === '' || $account === '-1') {
+			return $elements;
+		}
+
+		// Without account of VAT, Dolibarr includes the VAT in the loss
+		$conf->global->ACCOUNTING_ACCOUNT_BAD_DEBT_VAT = '';
+		$included = $object->getBadDebtCustomer(...$args);
+		$conf->global->ACCOUNTING_ACCOUNT_BAD_DEBT_VAT = $account;
+		if (!is_array($included)) {
+			return $included;
+		}
+
+		// A loss follows its invoice, even if it is recorded after the start date
+		$limit = helvetitdfnGetDateStart();
+		$dates = $limit ? $this->getInvoiceDates('facture', array_keys($elements)) : array();
+		foreach ($included as $id => $element) {
+			if (!$limit || (isset($dates[$id]) && $dates[$id] >= $limit)) {
+				$elements[$id] = $element;
+			}
 		}
 
 		return $elements;

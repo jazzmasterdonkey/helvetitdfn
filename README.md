@@ -81,7 +81,7 @@ If a figure is wrong, do not transfer and disable the module.
 | Sales, Purchases, Expense reports | Each kind of document can be disabled. |
 | Discounts | Double entry only. |
 
-- A discount follows the date of its invoice. A credit note follows its own date. A down payment used later follows the date of the down payment.
+- A discount or a loss on a bad customer follows the date of its invoice. A credit note follows its own date. A down payment used later follows the date of the down payment.
 - When a period includes the start date, the purchases and expense reports journals only use the earlier documents and show a message. Transfer them, then choose a period that begins on the start date.
 - Optional: the constant `HELVETITDFN_FAMILY` shows the module in a section of your choice.
 
@@ -92,6 +92,7 @@ Disable the module: the next transfers are those of Dolibarr alone again. Entrie
 ## Known limits
 
 - Dolibarr records discounts since version 23 only.
+- Losses on bad customers: Dolibarr does not record them up to version 24. Enter them yourself, VAT included. If a later version of Dolibarr records them, the module includes the VAT in the loss when *Sales* is enabled.
 - Simple accounting: discounts are not deducted in the reports. The *Sales Journal*, the *Purchases Journal* and the result by project still show VAT separately.
 - The view "already transferred" of a journal is recalculated with the current settings. The ledger itself does not change.
 - Not tested: situation invoices, retained warranty, multicurrency.
