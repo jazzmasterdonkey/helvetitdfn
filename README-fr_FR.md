@@ -64,6 +64,8 @@ Vos factures, leurs PDF et les écritures déjà transférées en comptabilité.
 
 > Sans date de début, **tous** les documents pas encore transférés passent TVA comprise, même les anciens.
 
+Mises à jour : la recherche de mises à jour dans la liste des modules de Dolibarr annonce les nouvelles versions (depuis la 1.2.1). Elle lit seulement le numéro de version sur GitHub et n'envoie aucune de vos données. Pour mettre à jour, déployez le nouveau fichier ZIP de la même façon.
+
 ## Contrôler le premier transfert
 
 1. Ouvrez l'aperçu du journal des ventes et du journal des achats, sans transférer.

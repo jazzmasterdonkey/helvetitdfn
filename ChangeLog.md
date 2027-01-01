@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.2.1
+- Dolibarr can announce new versions: use "check for updates" in the list of modules. This version must still be installed by hand.
+
 ## 1.2.0
 - Fix: discounts are merged and VAT included again with the development version of Dolibarr 25, which adds the VAT rate to the label of the third party line.
 - Losses on bad customers: recorded VAT included, like the sale, as soon as Dolibarr records them itself (change proposed to Dolibarr, not in version 24). Nothing changes with the current versions.

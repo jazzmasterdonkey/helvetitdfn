@@ -64,6 +64,8 @@ Ihre Rechnungen, deren PDF und bereits in die Buchhaltung übertragene Buchungen
 
 > Ohne Startdatum werden **alle** noch nicht übertragenen Belege inklusive MWST verbucht, auch alte.
 
+Aktualisierungen: Die Suche nach Aktualisierungen in der Modulübersicht von Dolibarr meldet neue Versionen (ab 1.2.1). Sie liest nur die Versionsnummer auf GitHub und sendet keine Ihrer Daten. Zum Aktualisieren stellen Sie die neue ZIP-Datei auf dieselbe Weise bereit.
+
 ## Die erste Übertragung prüfen
 
 1. Öffnen Sie die Vorschau des Verkaufs- und des Einkaufsjournals, ohne zu übertragen.

@@ -64,6 +64,8 @@ Your invoices, their PDF and entries already transferred into accounting. No fil
 
 > Without a start date, **all** documents not transferred yet are recorded VAT included, even old ones.
 
+Updates: the check for updates in the list of modules of Dolibarr announces new versions (since 1.2.1). It only reads the version number on GitHub and sends no data of yours. To update, deploy the new ZIP file the same way.
+
 ## Check the first transfer
 
 1. Open the preview of the sales journal and of the purchases journal, without transferring.
