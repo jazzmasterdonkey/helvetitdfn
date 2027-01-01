@@ -81,7 +81,7 @@ Stimmt eine Zahl nicht, übertragen Sie nichts und deaktivieren Sie das Modul.
 | Verkäufe, Einkäufe, Spesenabrechnungen | Jede Belegart kann deaktiviert werden. |
 | Skonti | Nur doppelte Buchhaltung. |
 
-- Ein Skonto folgt dem Datum seiner Rechnung. Eine Gutschrift folgt ihrem eigenen Datum. Eine später verrechnete Anzahlung folgt dem Datum der Anzahlung.
+- Ein Skonto oder ein Debitorenverlust folgt dem Datum seiner Rechnung. Eine Gutschrift folgt ihrem eigenen Datum. Eine später verrechnete Anzahlung folgt dem Datum der Anzahlung.
 - Enthält ein Zeitraum das Startdatum, berücksichtigen das Einkaufs- und das Spesenjournal nur die früheren Belege und zeigen eine Meldung. Übertragen Sie diese und wählen Sie danach einen Zeitraum ab dem Startdatum.
 - Optional: Die Konstante `HELVETITDFN_FAMILY` ordnet das Modul einer Rubrik Ihrer Wahl zu.
 
@@ -92,6 +92,7 @@ Deaktivieren Sie das Modul: Die nächsten Übertragungen erfolgen wieder wie in 
 ## Bekannte Einschränkungen
 
 - Dolibarr verbucht Skonti erst ab Version 23.
+- Debitorenverluste: Dolibarr verbucht sie bis Version 24 nicht. Erfassen Sie sie selbst, inklusive MWST. Falls eine spätere Version von Dolibarr sie verbucht, rechnet das Modul die MWST in den Verlust ein, wenn *Verkäufe* aktiviert ist.
 - Vereinfachte Buchhaltung: Skonti werden in den Berichten nicht abgezogen. *Verkaufsjournal*, *Einkaufsjournal* und das Ergebnis nach Projekt zeigen die MWST weiterhin separat.
 - Die Ansicht «bereits übertragen» eines Journals wird mit den aktuellen Einstellungen neu berechnet. Das Hauptbuch ändert sich nicht.
 - Nicht getestet: Teilrechnungen nach Baufortschritt, Garantierückbehalt, Fremdwährungen.

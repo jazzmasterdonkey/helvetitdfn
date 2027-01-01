@@ -83,7 +83,7 @@ $user->loadRights('', 1);
 $db->query("INSERT INTO ".$db->prefix()."accounting_system (rowid, fk_country, pcg_version, label, active) VALUES (9999, 6, 'TEST-CH', 'Test', 1)");
 dolibarr_set_const($db, 'CHARTOFACCOUNTS', '9999', 'chaine', 0, '', 1);
 $acc = array();
-foreach (array('1100' => 'Clients', '1170' => 'Impôt préalable', '2000' => 'Fournisseurs', '2030' => 'Acomptes', '2031' => 'TVA sur acomptes', '2100' => 'Notes de frais', '2200' => 'TVA due', '3000' => 'Ventes A', '3200' => 'Ventes B', '3800' => 'Escomptes accordés', '4000' => 'Achats', '4900' => 'Escomptes obtenus', '6500' => 'Frais') as $num => $label) {
+foreach (array('1100' => 'Clients', '1170' => 'Impôt préalable', '2000' => 'Fournisseurs', '2030' => 'Acomptes', '2031' => 'TVA sur acomptes', '2100' => 'Notes de frais', '2200' => 'TVA due', '3000' => 'Ventes A', '3200' => 'Ventes B', '3800' => 'Escomptes accordés', '3805' => 'Pertes sur clients', '4000' => 'Achats', '4900' => 'Escomptes obtenus', '6500' => 'Frais') as $num => $label) {
 	ok($db->query("INSERT INTO ".$db->prefix()."accounting_account (entity, datec, fk_pcg_version, pcg_type, account_number, account_parent, label, active) VALUES (1, '".$db->idate(dol_now())."', 'TEST-CH', 'X', '".$num."', 0, '".$db->escape($label)."', 1)") ? 1 : 0, 'account');
 	$acc[$num] = (int) $db->last_insert_id($db->prefix().'accounting_account');
 }
@@ -91,6 +91,7 @@ foreach (array(
 	'ACCOUNTING_ACCOUNT_CUSTOMER' => '1100', 'ACCOUNTING_ACCOUNT_SUPPLIER' => '2000', 'ACCOUNTING_ACCOUNT_EXPENSEREPORT' => '2100', 'SALARIES_ACCOUNTING_ACCOUNT_PAYMENT' => '2100',
 	'ACCOUNTING_VAT_SOLD_ACCOUNT' => '2200', 'ACCOUNTING_VAT_BUY_ACCOUNT' => '1170', 'ACCOUNTING_VAT_PAY_ACCOUNT' => '2200',
 	'ACCOUNTING_ACCOUNT_DISCOUNT_GRANTED' => '3800', 'ACCOUNTING_ACCOUNT_DISCOUNT_RECEIVED' => '4900',
+	'ACCOUNTING_ACCOUNT_BAD_DEBT' => '3805', 'ACCOUNTING_ACCOUNT_BAD_DEBT_VAT' => '2200',
 	'ACCOUNTING_ACCOUNT_CUSTOMER_DEPOSIT' => '2030', 'ACCOUNTING_ACCOUNT_CUSTOMER_DEPOSIT_FOR_VAT' => '2031', 'ACCOUNTING_LENGTH_GACCOUNT' => '4', 'ACCOUNTING_EXPORT_SEPARATORCSV' => ',', 'ACCOUNTING_ENABLE_EXPORT_DRAFT_JOURNAL' => '1'
 ) as $k => $v) {
 	dolibarr_set_const($db, $k, $v, 'chaine', 0, '', 1);
@@ -175,9 +176,10 @@ function purchase($date, $lines, $type = 0, $source = 0)
  * @param  Facture|FactureFournisseur $f        Invoice
  * @param  float                      $discount Discount, VAT included
  * @param  string                     $date     Date Y-m-d
+ * @param  string                     $code     Reason
  * @return void
  */
-function discount($f, $discount, $date)
+function discount($f, $discount, $date, $code = 'discount_vat')
 {
 	global $db, $user;
 	$supplier = $f instanceof FactureFournisseur;
@@ -192,7 +194,7 @@ function discount($f, $discount, $date)
 		$pid = $db->last_insert_id($p.'paiement');
 		$db->query("INSERT INTO ".$p."paiement_facture (fk_paiement, fk_facture, amount) VALUES (".$pid.", ".$f->id.", ".$amount.")");
 	}
-	ok($f->setPaid($user, 'discount_vat', 'test'), 'setPaid', $f);
+	ok($f->setPaid($user, $code, 'test'), 'setPaid', $f);
 	$db->query("UPDATE ".$p.($supplier ? 'facture_fourn' : 'facture')." SET date_closing = '".$date." 10:00:00' WHERE rowid = ".$f->id);
 }
 
@@ -215,6 +217,17 @@ $refs['P_CN'] = purchase('2026-07-07', array(array(-50, 8.1, '4000')), 2, $f->id
 $f = purchase('2026-07-08', array(array(2000, 8.1, '4000'), array(1000, 2.6, '4000')));
 $refs['P_DISC'] = $f->ref;
 discount($f, 63.76, '2026-07-22');
+// Losses on bad customers: half of an old invoice, half of an invoice with two rates, a whole invoice
+$f = sale('2026-06-16', array(array(1000, 8.1, '3000')));
+$refs['S_LOST_OLD'] = $f->ref;
+discount($f, 540.50, '2026-07-23', 'badcustomer');
+$f = sale('2026-07-13', array(array(1000, 8.1, '3000'), array(1000, 2.6, '3200')));
+$refs['S_LOST'] = $f->ref;
+discount($f, 1053.50, '2026-07-23', 'badcustomer');
+$f = sale('2026-07-14', array(array(100, 8.1, '3000')));
+$refs['S_LOST_ALL'] = $f->ref;
+ok($f->setCanceled($user, 'badcustomer', 'test'), 'setCanceled', $f);
+$db->query("UPDATE ".$db->prefix()."facture SET date_closing = '2026-07-24 10:00:00' WHERE rowid = ".((int) $f->id));
 // Expense reports
 foreach (array('E_OLD' => '2026-06-08', 'E1' => '2026-07-08') as $k => $d) {
 	$e = new ExpenseReport($db);

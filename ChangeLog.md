@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.2.0
+- Fix: discounts are merged and VAT included again with the development version of Dolibarr 25, which adds the VAT rate to the label of the third party line.
+- Losses on bad customers: recorded VAT included, like the sale, as soon as Dolibarr records them itself (change proposed to Dolibarr, not in version 24). Nothing changes with the current versions.
+
 ## 1.1.2
 - Code checked against the technical rules of Dolibarr (coding standard and static analysis). Same results as 1.1.1.
 - Faster transfer of discounts and down payments: one database query for all invoices instead of one per invoice.

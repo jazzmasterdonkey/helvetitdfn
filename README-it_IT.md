@@ -81,7 +81,7 @@ Se una cifra non torna, non trasferite e disattivate il modulo.
 | Vendite, Acquisti, Note spese | Ogni tipo di documento può essere disattivato. |
 | Sconti | Solo partita doppia. |
 
-- Uno sconto segue la data della sua fattura. Una nota di credito segue la propria data. Un acconto utilizzato più tardi segue la data dell'acconto.
+- Uno sconto o una perdita su un cliente insolvente segue la data della sua fattura. Una nota di credito segue la propria data. Un acconto utilizzato più tardi segue la data dell'acconto.
 - Se un periodo comprende la data di inizio, i giornali degli acquisti e delle note spese considerano solo i documenti anteriori e mostrano un messaggio. Trasferiteli, poi scegliete un periodo che inizia alla data di inizio.
 - Facoltativo: la costante `HELVETITDFN_FAMILY` colloca il modulo in una sezione a vostra scelta.
 
@@ -92,6 +92,7 @@ Disattivate il modulo: i trasferimenti successivi tornano a essere quelli di Dol
 ## Limiti noti
 
 - Dolibarr contabilizza gli sconti solo a partire dalla versione 23.
+- Perdite su clienti insolventi: Dolibarr non le contabilizza fino alla versione 24. Registratele voi stessi, IVA inclusa. Se una versione successiva di Dolibarr le contabilizza, il modulo include l'IVA nella perdita quando *Vendite* è attivo.
 - Contabilità semplificata: gli sconti non sono dedotti nei rapporti. *Storico vendite*, *Storico acquisti* e il risultato per progetto mostrano ancora l'IVA separata.
 - La vista «già trasferito» di un giornale è ricalcolata con le impostazioni attuali. Il libro contabile non cambia.
 - Non testati: fatture di avanzamento lavori, ritenuta di garanzia, valute estere.

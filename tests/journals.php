@@ -250,6 +250,13 @@ if ($discounts) {
 	$exact['S_DISC/discount'] = array('1100 -1491.40', '3800 +1491.40');
 	$exact['P_DISC/discount'] = array('2000 +63.76', '4900 -63.76');
 }
+require_once DOL_DOCUMENT_ROOT.'/accountancy/class/accountingjournal.class.php';
+$baddebts = method_exists('AccountingJournal', 'getBadDebtCustomer');
+if ($baddebts) {
+	$exact['S_LOST/discount'] = array('1100 -1053.50', '3805 +1053.50');
+	$exact['S_LOST_ALL/discount'] = array('1100 -108.10', '3805 +108.10');
+	check(($dated['S_LOST_OLD/discount'] ?? null) == array('1100 -540.50', '2200 +40.50', '3805 +500.00'), 'old loss with start date');
+}
 foreach ($exact as $k => $lines) {
 	check(($all[$k] ?? null) == $lines, $k.' expected '.implode(' ; ', $lines).' got '.implode(' ; ', $all[$k] ?? array()));
 }
@@ -289,6 +296,9 @@ $conf->setValues($db);
 check(getDolGlobalString('HELVETITDFN_DATE_START') === '2026-07-01' && getDolGlobalString('HELVETITDFN_PURCHASES') === '0' && getDolGlobalString('HELVETITDFN_SALES') === '1', 'setup page: save');
 $partial = transfer();
 check(($partial['P1'] ?? 0) == $std['P1'] && ($partial['S1'] ?? 0) == $all['S1'], 'only sales enabled');
+if ($baddebts) {
+	check(($partial['S_LOST/discount'] ?? 0) == $all['S_LOST/discount'] && ($partial['S_DISC/discount'] ?? 0) == $std['S_DISC/discount'], 'only sales enabled: losses VAT included, discounts standard');
+}
 
 echo $failed ? $failed." FAILED\n" : "all checks passed (".count($refs)." documents)\n";
 exit($failed ? 1 : 0);
