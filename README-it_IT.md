@@ -64,6 +64,8 @@ Le vostre fatture, i relativi PDF e le registrazioni già trasferite in contabil
 
 > Senza data di inizio, **tutti** i documenti non ancora trasferiti sono registrati IVA inclusa, anche quelli vecchi.
 
+Aggiornamenti: la ricerca di aggiornamenti nell'elenco dei moduli di Dolibarr annuncia le nuove versioni (dalla 1.2.1). Legge solo il numero di versione su GitHub e non invia alcun vostro dato. Per aggiornare, installate il nuovo file ZIP allo stesso modo.
+
 ## Controllare il primo trasferimento
 
 1. Aprite l'anteprima del giornale delle vendite e di quello degli acquisti, senza trasferire.
